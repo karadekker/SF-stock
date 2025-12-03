@@ -1,0 +1,175 @@
+<!doctype html>
+<button class="big-btn" id="btn-incoming">Add Incoming</button>
+<button class="big-btn" id="btn-distributions">Distributions</button>
+</section>
+
+
+<section id="totals" class="page hidden">
+<div class="page-head">
+<h3>Stock Totals</h3>
+<div>
+<button id="add-product" class="pill">+ Add Product</button>
+<button id="back-home" class="link">Home</button>
+</div>
+</div>
+<div id="items-list" class="list"></div>
+</section>
+
+
+<section id="incoming" class="page hidden">
+<div class="page-head">
+<h3>Add Incoming</h3>
+<div><button id="back-home-2" class="link">Home</button></div>
+</div>
+<div id="incoming-list" class="list"></div>
+<div class="note">Enter amounts next to products and press "Save Incoming"</div>
+<div class="foot-actions">
+<button id="save-incoming" class="pill">Save Incoming</button>
+</div>
+</section>
+
+
+<section id="distributions" class="page hidden">
+<div class="page-head">
+<h3>Distributions</h3>
+<div><button id="back-home-3" class="link">Home</button></div>
+</div>
+<div class="dist-form">
+<input id="dist-date" type="date" />
+<input id="dist-dest" type="text" placeholder="Destination (where to)" />
+</div>
+<div id="dist-list" class="list"></div>
+<div class="foot-actions">
+<button id="save-dist" class="pill">Save Distribution</button>
+</div>
+</section>
+
+
+<div id="toast" class="toast hidden"></div>
+
+
+<!-- Modal for add/edit product -->
+<div id="modal" class="modal hidden">
+<div class="modal-inner">
+<h4 id="modal-title">Add Product</h4>
+<input id="modal-name" type="text" placeholder="Product name" />
+<input id="modal-qty" type="number" placeholder="Initial quantity" />
+<div class="modal-actions">
+<button id="modal-save" class="pill">Save</button>
+<button id="modal-cancel" class="link">Cancel</button>
+</div>
+</div>
+</div>
+
+
+</main>
+
+
+<script src="/script.js"></script>
+</body>
+</html>
+:root{--orange:#ff7b00;--bg:#fff8f0;--muted:#666}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);color:#222}
+.top{display:flex;align-items:center;padding:18px;background:var(--orange);color:#fff}
+.logo{width:56px;height:56px;border-radius:10px;background:#fff;color:var(--orange);display:flex;align-items:center;justify-content:center;font-weight:800;margin-right:12px}
+.titles h1{margin:0;font-size:20px}
+.titles h2{margin:0;font-size:12px;opacity:0.95}
+main{padding:16px}
+.big-btn{width:100%;padding:18px;border-radius:12px;background:var(--orange);color:#fff;font-weight:700;border:none;margin:10px 0;font-size:18px}
+.page-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pill{background:var(--orange);color:#fff;padding:8px 12px;border-radius:8px;border:none}
+.link{background:none;border:none;color:var(--orange);font-weight:700}
+.list{background:#fff;border-radius:10px;padding:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #eee}
+.row:last-child{border-bottom:none}
+.item-name{font-weight:700}
+.item-meta{color:var(--muted);font-size:13px}
+.small-input{width:80px;padding:6px;border:1px solid #ddd;border-radius:6px}
+.modal{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.35)}
+.modal-inner{background:#fff;padding:16px;border-radius:12px;width:90%;max-width:420px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#222;color:#fff;padding:8px 12px;border-radius:8px}
+.hidden{display:none}
+.foot-actions{margin-top:12px;display:flex;justify-content:flex-end}
+.dist-form input{width:100%;padding:8px;margin-bottom:8px;border-radius:8px;border:1px solid #ddd}
+// SF Stock PWA script
+const list = $('items-list'); list.innerHTML='';
+const inc = $('incoming-list'); inc.innerHTML='';
+const dist = $('dist-list'); dist.innerHTML='';
+
+
+items.forEach(it=>{
+// totals row
+const row = document.createElement('div'); row.className='row';
+const left = document.createElement('div');
+left.innerHTML = `<div class="item-name">${escapeHtml(it.name)}</div><div class="item-meta">Total: ${it.quantity}</div>`;
+left.onclick = ()=> openEdit(it);
+row.appendChild(left);
+const right = document.createElement('div');
+const btnInc = document.createElement('button'); btnInc.className='pill'; btnInc.textContent='+ Incoming'; btnInc.onclick = ()=> openIncoming(it);
+const btnDist = document.createElement('button'); btnDist.className='pill'; btnDist.style.background='#2d9a4a'; btnDist.textContent='Distribute'; btnDist.onclick = ()=> openDistribute(it);
+right.appendChild(btnInc); right.appendChild(btnDist);
+row.appendChild(right);
+list.appendChild(row);
+
+
+// incoming row
+const row2 = document.createElement('div'); row2.className='row';
+row2.innerHTML = `<div>${escapeHtml(it.name)}</div><div><input data-id="${it.id}" class="small-input incoming-input" type="number" placeholder="0"/></div>`;
+inc.appendChild(row2);
+
+
+// dist row
+const row3 = document.createElement('div'); row3.className='row';
+row3.innerHTML = `<div>${escapeHtml(it.name)}</div><div><input data-id="${it.id}" class="small-input dist-input" type="number" placeholder="0"/></div>`;
+dist.appendChild(row3);
+});
+}
+
+
+function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+
+// Modal operations
+function openAdd(){ editingId = null; $('modal-title').textContent='Add Product'; $('modal-name').value=''; $('modal-qty').value=''; show($('modal')); }
+function openEdit(it){ editingId = it.id; $('modal-title').textContent='Edit Product'; $('modal-name').value=it.name; $('modal-qty').value=it.quantity; show($('modal')); }
+function openIncoming(it){ editingId = it.id; $('modal-title').textContent='Add Incoming for '+it.name; $('modal-name').value=it.name; $('modal-qty').value=''; show($('modal')); }
+function openDistribute(it){ editingId = it.id; $('modal-title').textContent='Distribute '+it.name; $('modal-name').value=it.name; $('modal-qty').value=''; show($('modal')); }
+
+
+async function modalSave(){
+const name = $('modal-name').value.trim();
+const qty = parseInt($('modal-qty').value) || 0;
+if(!name){ toast('Enter product name'); return; }
+let newItems = [...items];
+if(!editingId && $('modal-title').textContent.startsWith('Add Product')){
+newItems.unshift({ id: generateId(), name, quantity: qty });
+} else if(editingId && $('modal-title').textContent.startsWith('Edit')){
+newItems = newItems.map(i=> i.id===editingId ? ({ ...i, name, quantity: qty }) : i);
+} else if(editingId && $('modal-title').textContent.startsWith('Add Incoming')){
+newItems = newItems.map(i=> i.id===editingId ? ({ ...i, quantity: i.quantity + qty }) : i);
+} else if(editingId && $('modal-title').textContent.startsWith('Distribute')){
+const item = newItems.find(i=>i.id===editingId);
+if(!item || qty > item.quantity){ toast('Not enough stock'); return; }
+newItems = newItems.map(i=> i.id===editingId ? ({ ...i, quantity: i.quantity - qty }) : i);
+}
+hide($('modal'));
+await saveItems(newItems);
+}
+
+
+// Bulk incoming save
+async function saveIncomingAll(){
+const inputs = document.querySelectorAll('.incoming-input');
+let changed=false;
+let newItems = [...items];
+inputs.forEach(inp=>{
+const v = parseInt(inp.value) || 0;
+if(v>0){
+const id = inp.getAttribute('data-id');
+newItems = newItems.map(i=> i.id===id ? ({ ...i, quantity: i.quantity + v }) : i);
+changed=true;
+}
+});
+if(!changed){ toast('No incoming
